@@ -1,126 +1,105 @@
-# Ocean Watch — Ride the Waves. Protect the Ocean.
+🌊 Ocean Watch × Data Detective
 
-An immersive 3D surfing platform built for the **Surfrider Foundation challenge**: it helps surfers
-prepare their sessions while collecting environmental data to monitor ocean pollution.
+Nuit de l'Info 2026 · Équipe Powerpuff girls Défi « Data Detective : peut-on faire confiance à ce résultat ? » proposé par BGH Experts & Conseils, intégré à notre application du sujet national (surf et protection de l'océan avec la Surfrider Foundation).
 
-> Concept project — not an official Surfrider Foundation website.
+	Lien
+🌐 Application (aucun compte, aucune installation)	https://asmagabtni.github.io/ocean-watch-data-detective/
+💻 Code source	https://github.com/Asmagabtni/ocean-watch-data-detective
+1. Le résultat contrôlé
 
-## Quick start
+Ocean Watch affiche pour chaque spot de surf un indicateur de pollution (section Surf Spots), calculé uniquement à partir des signalements envoyés par les surfeurs.
 
-```bash
+Règle de calcul (fichier unique src/services/pollutionIndex.js, utilisé à la fois par la carte et par Data Detective) : signalements situés à moins de 5 km du spot, sur les 90 derniers jours.
+
+Niveau	Condition
+Low	1 signalement isolé, gravité faible
+Moderate	2 signalements ou plus, ou gravité moyenne ≥ 1,5
+High	5 signalements ou plus, ou gravité moyenne ≥ 2,5
+2. Le contrôle : les signalements en double
+
+Une surfeuse voit des bouteilles en plastique à Lacanau et envoie un signalement. Elle le renvoie 15 minutes plus tard, sans savoir que le premier est bien parti.
+
+Data Detective repère deux signalements qui décrivent la même observation : même type de pollution, à moins de 500 m et à moins de 30 minutes d'écart.
+
+	Signalements	Indicateur affiché
+Avant correction (doublon compté)	2	Moderate — signalements répétés
+Après correction (estimé)	1	Low — signalement isolé
+
+👉 Une seule erreur de saisie change l'information vue par tous les surfeurs.
+
+3. Les 3 exigences du jury : où les trouver
+Exigence BGH	Dans l'application
+1. Consulter les données sources ou la règle de calcul	Surf Spots → Lacanau → Pollution indicators → « Why this level? » → onglet 1 · Evidence : règle, calcul détaillé (2 reports · avg severity 1.0 → Moderate), liste des signalements comptés.
+2. Rejouer un cas d'incohérence et comparer	Onglet 2 · Anomaly : les deux signalements côte à côte (type, heure, gravité, position) et le résultat avant → après correction estimée.
+3. Accepter ou laisser à vérifier, choix et motif consultables	Onglet 3 · Decision : « Accept the correction » ou « Leave it to check », nom et motif obligatoires. Chaque décision est conservée dans le Decision log (menu Data Detective).
+4. Comment rejouer le cas
+Ouvrir l'application, menu Data Detective (bouton ☰ sur petit écran).
+Cliquer sur « Load / replay the case » : le cas de démonstration se charge et la fenêtre d'enquête s'ouvre.
+Après une décision, le bouton « Replay the case » (onglet 2 · Anomaly) rouvre l'anomalie. Le rejeu est lui aussi tracé dans le journal.
+Cas réel : envoyer deux fois le même signalement dans la section Report. Il est détecté automatiquement.
+
+Les données de démonstration sont marquées [Demo] et peuvent être retirées avec « Remove demo data ».
+
+5. Traçabilité des décisions
+
+Le Decision log (section Data Detective) enregistre pour chaque décision : la date, l'auteur, l'anomalie, le résultat avant → après, la décision et le motif.
+
+Journal en ajout seul : une décision n'est jamais modifiée ni effacée, on en ajoute une nouvelle.
+Chaîne d'empreintes SHA-256 : chaque décision contient l'empreinte de la précédente.
+« Verify integrity » vérifie que rien n'a été modifié.
+« Test tampering » modifie un motif en cachette : la vérification détecte la falsification.
+Export CSV du journal.
+Les décisions sont stockées sur l'appareil (IndexedDB), comme toutes les données de l'application.
+6. Démo en 90 secondes
+Data Detective → Load / replay the case.
+Surf Spots → Lacanau : Moderate, badge « 1 anomaly to check ».
+Why this level? → 1 · Evidence : la règle et les 2 signalements.
+2 · Anomaly : même pollution, 123 m et 15 min d'écart → 2 · Moderate → 1 · Low.
+3 · Decision : accepter, avec un motif → Lacanau passe à Low · Corrected.
+Decision log → Verify integrity ✓, puis Test tampering : falsification détectée.
+7. Nos principes
+Rien n'est supprimé. Le doublon reste enregistré et visible (barré). Il est seulement exclu de l'indicateur et des graphiques du tableau de bord après une décision humaine. Les exports bruts gardent tout.
+Rien n'est inventé. Les indicateurs viennent uniquement des données saisies dans l'application. Le cas de démo n'est chargé qu'à la demande, et il est étiqueté.
+La machine propose, l'humain décide et justifie sa décision.
+Règles explicables, sans IA : signalement en double, photo réutilisée, session trop longue, sessions qui se chevauchent.
+Lancer le projet en local
+bash
 npm install
 npm run dev        # http://localhost:5173
-npm run build      # production build in dist/
-npm run preview    # serve the production build
-```
 
-Requires Node 18+. No API keys are needed to run it.
+Node 18 ou plus. Aucune clé d'API n'est nécessaire.
 
-## Stack
+Recompiler la version en ligne (dossier docs/, publiée par GitHub Pages depuis main / /docs) :
 
-| Concern | Library |
-|---|---|
-| UI | React 19 + Vite 6 |
-| 3D ocean | Three.js via `@react-three/fiber` (custom GLSL shaders) |
-| Animation | Framer Motion, Lenis (smooth scrolling) |
-| Map | Leaflet + react-leaflet, OpenStreetMap tiles |
-| Charts | Recharts |
-| Storage | IndexedDB (falls back to localStorage) |
+bash
+npx vite build --base=/ocean-watch-data-detective/ --outDir docs --emptyOutDir
+Fichiers du défi Data Detective
 
-## Features
+Ajoutés
 
-- **Hero**: a full-screen, real-time 3D ocean.
-  - **Waves**: Gerstner (trochoidal) swell with deep-water dispersion and slowly drifting wave sets, so the
-    sea does not visibly repeat.
-  - **Water shading**: Fresnel reflections of a shared sky model, sun glitter, light passing through backlit
-    crests, darker colour where you look deeper into the water, and haze toward the horizon.
-  - **Foam**: whitecaps appear where the surface folds, plus a whitewater trail behind each surfer.
-  - **Interaction**: moving the pointer makes ripples. Clicking sends out expanding rings and a burst of spray.
-  - **Surfers**: rigged human characters (GLB) on a modelled shortboard. They are posed and animated in code
-    (crouch, carve, arm balance, head looking down the line) and follow the slope and direction of the waves,
-    throwing spray off the rail.
-  - **Performance**: shaders compile asynchronously and the loader stays up until the first real frame.
-    Quality adapts to the GPU (high / medium / low) and the resolution adjusts to the frame rate.
-    Rendering pauses when the hero is off-screen. Devices without WebGL, or with reduced motion turned on,
-    get a CSS fallback.
-- **Surf conditions**: **live** weather, waves, swell, wind, sea temperature and modelled tide from
-  [Open-Meteo](https://open-meteo.com) (free, no key). Also: a session outlook built from simple
-  rules, and a surfer-health warning based on rainfall over the last 48 h.
-- **Surf spots**: an interactive map with break info, pollution indicators built from community reports
-  (within 5 km, last 90 days) and a slot for official water-quality results.
-- **Session tracking**: start and finish sessions (by spot or GPS). Each one records its duration,
-  date, location and a snapshot of the live conditions. History, rating, notes and delete are included.
-  An active session survives a page reload.
-- **Pollution reporting**: choose one or more pollution types, a severity, up to 4 photos (compressed
-  on the device), a location (spot, map pin or GPS), the date and time, and a description. The form
-  is validated before saving.
-- **Dashboard**: KPIs, an activity timeline, pollution by type, severity mix, the most-reported spots
-  and surfing activity, with a time-range filter. The data can be exported as JSON or CSV for analysts.
-- **Mission**: the Surfrider mission and why pollution matters for surfers' health.
+src/detective/rules.js : les règles de détection
+src/detective/DetectiveContext.jsx : état du contrôle, décisions, journal chaîné SHA-256
+src/detective/Investigation.jsx : la fenêtre d'enquête (Evidence, Anomaly, Decision)
+src/detective/TrustBadge.jsx : le badge de confiance
+src/sections/DataDetective.jsx : la section Data Detective
+src/services/pollutionIndex.js : la règle de l'indicateur, partagée par la carte et le contrôle
+src/styles/detective.css : les styles (palette de l'équipe uniquement)
 
-## Data policy: nothing is made up
+Modifiés : App.jsx, main.jsx, Navbar.jsx, Spots.jsx, Dashboard.jsx, Report.jsx, DataContext.jsx, Surfer.jsx.
 
-- Conditions come live from Open-Meteo. These are **model forecasts**, labelled as such.
-- Pollution indicators and dashboard figures come **only** from data recorded in the app.
-  With no data, you see empty states, never sample numbers.
-- `src/data/spots.js` holds geography and break descriptions only, with no environmental values.
+L'application Ocean Watch (sujet national)
 
-## Integrations that need credentials
+Plateforme 3D immersive qui aide les surfeurs à préparer leurs sessions tout en collectant des données environnementales pour suivre la pollution de l'océan.
 
-Copy `.env.example` to `.env.local`:
-
-| Variable | Purpose | Status by default |
-|---|---|---|
-| `VITE_WATER_QUALITY_API_URL` / `_KEY` | Official bathing-water results per spot (`src/services/waterQuality.js`, contract documented there) | **Missing**: UI shows "not connected" |
-| `VITE_SURFRIDER_API_URL` / `_KEY` | Backend that receives `POST /sessions` and `POST /reports` (`src/services/backend.js`) | **Missing**: data stays on device, records flagged `synced: false` |
-| `VITE_OPEN_METEO_*_URL` | Override Open-Meteo endpoints | Optional |
-
-## Project structure
-
-```
-src/
-  components/
-    three/     Ocean shader, sky, surfers, particles, scene
-    map/       Leaflet base map, markers, pickers
-    layout/    Navbar, footer, smooth scroll
-    ui/        Reveal, cards, states, toasts, error boundary…
-  sections/    Hero, Conditions, Spots, Sessions, Report, Dashboard, Mission
-  services/    Open-Meteo, water quality, backend sync, IndexedDB, export, contexts
-  hooks/       useAsync, useSurfConditions, useGeolocation, useCountUp
-  data/        Spot catalogue, pollution taxonomy
-  config/      Env access, official palette
-  styles/      Global tokens + section styles (palette only)
-```
-
-## 3D assets
-
-See `public/models/CREDITS.md`. The surfer is the Mixamo "Michelle" character, with its unused dance animation removed and compressed with meshopt to 1.8 MB. It loads only after the ocean is visible. The surfboard is procedural (`surfboardGeometry.js`), and the skeleton is posed in `surferRig.js`.
-
-## Palette
-
-`#001D39` (extra-dark background) · `#0A4174` · `#49769F` · `#4E8EA2` · `#6EA2B3` · `#7BBDE8` · `#BDD8E9`. These are defined once in
-`src/styles/global.css` and `src/config/palette.js`. The shaders, charts and map markers use them too.
-
-## 🔍 Data Detective — can you trust this result? (BGH challenge)
-
-**Result under control:** the **pollution indicator** of each surf spot (Surf Spots section), built from community reports within 5 km over 90 days.
-**Control:** **duplicate reports**. The same pollution submitted twice (same type, < 500 m and < 30 min apart) is counted twice and can raise a spot from *Low* to *Moderate*.
-
-| BGH requirement | Where in the app |
-|---|---|
-| See the sources and the calculation rule | Surf Spots → pollution indicators → **Why this level?** → tab **1 · Evidence** (rule, calculation, reports counted) |
-| Replay an inconsistency and compare before / after | Tab **2 · Anomaly**: both submissions side by side, **before 2 reports · Moderate → after 1 report · Low (estimated)**. Section **Data Detective → Load / replay the case**, or submit the same report twice |
-| Accept the correction or leave it to check; choice and reason kept | Tab **3 · Decision** (mandatory reason) → **Decision log** in the Data Detective section: append-only, SHA-256 hash chain, *Verify integrity*, CSV export |
-
-- **Nothing is deleted.** An accepted duplicate stays on record; it is only left out of the map indicator and the dashboard charts (raw exports keep everything).
-- **Nothing is made up.** The demo case is opt-in, labelled “[Demo]” and removable.
-- Explainable rules, no AI: duplicate report, photo reused, session too long, overlapping sessions.
-- The indicator rule now lives in `src/services/pollutionIndex.js`, shared by the map and Data Detective, so the control explains exactly what is displayed.
-
-**Added:** `src/detective/` (`rules.js`, `DetectiveContext.jsx`, `Investigation.jsx`, `TrustBadge.jsx`), `src/sections/DataDetective.jsx`, `src/services/pollutionIndex.js`, `src/styles/detective.css`, `public/.nojekyll`.
-**Changed:** `App.jsx`, `main.jsx`, `Navbar.jsx`, `Spots.jsx`, `Dashboard.jsx`, `Report.jsx`, `DataContext.jsx` (`replaceDemoReports`), `Surfer.jsx` (model path uses `BASE_URL`), `package.json` (`build:pages`).
-
-### Online version (GitHub Pages)
-`npm run build:pages` builds the site into `docs/` for https://islem182.github.io/Hackathon-nuit-d-info/.
-GitHub → Settings → Pages → *Deploy from a branch* → `main` / `/docs`.
-"# ocean-watch-data-detective" 
+Conditions de surf en direct (Open-Meteo) : vagues, houle, vent, température de l'eau, marée.
+Spots de surf : carte interactive, indicateurs de pollution issus des signalements.
+Suivi des sessions : durée, lieu, conditions, historique.
+Signalement de pollution : type, gravité, photos, position, date, description.
+Tableau de bord : indicateurs, graphiques et export JSON / CSV pour les analystes de Surfrider.
+Domaine	Technologie
+Interface	React 19 + Vite 6
+Océan 3D	Three.js via @react-three/fiber
+Animations	Framer Motion, Lenis
+Carte	Leaflet + OpenStreetMap
+Graphiques	Recharts
+Stockage	IndexedDB (secours : localStorage)
